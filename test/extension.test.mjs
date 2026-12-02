@@ -58,7 +58,7 @@ test("the extension survives Turbopack's queue-to-runtime handoff", async () => 
     context,
   );
   const renamedInputFactory = vm.runInContext(
-    '(e=>{function read(){return {input:{x:t,y:n,turn:o,intake:f,score:A,outtake:M,climb:I,block:L,stow:U,hood:P,fieldRelative:E},ui:{cameraFlip:N,gamepadConnected:!!X}}}})',
+    '(e=>{function read(){let G=globalThis.__copySimTestFlipped,n=1,a=1;G&&(n=-n,a=-a);return {input:{x:t,y:n,turn:o,intake:f,score:A,outtake:M,climb:I,block:L,stow:U,hood:P,fieldRelative:E},ui:{cameraFlip:N,gamepadConnected:!!X}}}globalThis.__copySimTestRead=read})',
     context,
   );
   // The live deployment puts this bridge in a different Turbopack module from
@@ -67,6 +67,7 @@ test("the extension survives Turbopack's queue-to-runtime handoff", async () => 
     `(t=>{"use strict";
       class W{step(t){let e=this.e.exports,i=new Float64Array(e.memory.buffer,e.fs_input(this.p),10*this.ids.length);for(let e=0;e<this.ids.length;e++){let s=t.get(this.ids[e]),h=10*e;i[h]=s?.x??0,i[h+1]=s?.y??0,i[h+2]=s?.turn??0,i[h+3]=+!!s?.intake}}}
       globalThis.__copySimTestWasmTurn=__copySimWasmTurn;
+      globalThis.__copySimTestHeadingTarget=__copySimHeadingTarget;
       function rollback(){let h={match:1};let e={match:h.match,sim:null,predictor:null,robot:-1};e=globalThis.__copySimTestSession;let sF=false,sk=globalThis.__copySimTestInput,s={NEUTRAL_INPUT:{x:0,y:0,turn:0}};return({controls:()=>{var t;let e,i;return t=sF?s.NEUTRAL_INPUT:sk,e=t=>255&Math.max(-127,Math.min(127,Math.round((Number.isFinite(t)?t:0)*127))),i=0,t.score&&(i|=1),t.intake&&(i|=2),t.outtake&&(i|=4),t.climb&&(i|=8),t.block&&(i|=16),t.stow&&(i|=32),!1===t.fieldRelative&&(i|=64),t.hood&&(i|=128),(e(t.x)|e(t.y)<<8|e(t.turn)<<16|i<<24)>>>0}}).controls()}
       globalThis.__copySimTestRollback=rollback;
     })`,
@@ -151,6 +152,7 @@ test("the extension survives Turbopack's queue-to-runtime handoff", async () => 
     /X\.axes\[2\]/,
     "the structurally detected controller must use the physical right stick",
   );
+  assert.match(Function.prototype.toString.call(processedChunk[6]), /cameraFlipped=!!G/);
   assert.match(
     Function.prototype.toString.call(processedChunk[7]),
     /i\[h\+2\]=__copySimWasmTurn\(this,s,this\.ids\[e\],s\?\.turn\?\?0\)/,
@@ -179,7 +181,20 @@ test("the extension survives Turbopack's queue-to-runtime handoff", async () => 
 
   processedChunk[7]({});
   processedChunk[8]({});
+  context.__copySimTestFlipped = true;
+  processedChunk[6]({});
+  try { context.__copySimTestRead(); } catch { /* fixture values are intentionally undefined */ }
+  assert.equal(context.__copySimHeadingPatch.cameraFlipped, true);
   context.__copySimHeadingAxes = { active: true, x: -1, y: 0 };
+  for (const alliance of ["blue", "red"]) {
+    for (const flipped of [false, true]) {
+      context.__copySimHeadingAxes.flipped = flipped;
+      const target = context.__copySimTestHeadingTarget({ alliance }, {}, 0);
+      assert.ok(Math.abs(Math.abs(target) - Math.PI / 2) < 1e-6);
+      assert.equal(Math.sign(target), flipped !== (alliance === "red") ? 1 : -1);
+    }
+  }
+  context.__copySimHeadingAxes.flipped = false;
   const localSim = {
     view: {
       elapsed: 0,
@@ -197,6 +212,16 @@ test("the extension survives Turbopack's queue-to-runtime handoff", async () => 
   assert.ok(
     context.__copySimTestWasmTurn(localSim, { turn: 0 }, 7, 0) < -0.9,
     "private heading axes must still control a regular match after input quantization strips custom fields",
+  );
+  const redSim = {
+    view: {
+      elapsed: 0,
+      robots: [{ ...localSim.view.robots[0], alliance: "red" }],
+    },
+  };
+  assert.ok(
+    context.__copySimTestWasmTurn(redSim, { turn: 0 }, 7, 0) > 0.9,
+    "the WebAssembly bridge must read the local red alliance before setting intake-front heading",
   );
   assert.equal(
     context.__copySimTestWasmTurn(
@@ -313,7 +338,7 @@ test("the extension manifest is restricted to the real REBUILT origin", async ()
   assert.equal(manifest.content_scripts[0].world, "MAIN");
   assert.equal(manifest.content_scripts[0].run_at, "document_start");
   assert.equal(manifest.permissions, undefined);
-  assert.equal(manifest.version, "1.0.18");
+  assert.equal(manifest.version, "1.0.19");
 });
 
 test("the compatibility notification can be dismissed", async () => {
@@ -386,7 +411,7 @@ test("the rebuilt simulation Worker is wrapped before it loads", async () => {
   worker.postMessage({ t: "input", input: { x: 0.25, turn: 0 } });
   assert.deepEqual(
     { ...worker.messages[0] },
-    { t: "__copySimHeadingAxes", active: true, x: -0.99, y: 0.15 },
+    { t: "__copySimHeadingAxes", active: true, x: -0.99, y: 0.15, flipped: null },
   );
   assert.deepEqual(
     { ...worker.sent.input },

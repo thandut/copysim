@@ -53,10 +53,12 @@ Turret robots such as 4414 retain right-stick chassis heading while firing.
 
 ## Compatibility
 
-Version 1.0.18 applies heading control at REBUILT's WebAssembly input boundary,
+Version 1.0.19 applies heading control at REBUILT's WebAssembly input boundary,
 its multiplayer rollback-network input boundary, and a JavaScript-controller
 fallback. The input and multiplayer patches also recognize safe variable-only
 minifier changes.
+Right-stick heading follows the driver camera orientation, including red
+alliance and the flipped camera perspective.
 
 REBUILT is actively updated, so a future deployment may change the internal
 code that this extension patches. If compatibility checks fail, a red banner

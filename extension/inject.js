@@ -11,6 +11,7 @@
     selectedGamepad: false,
     axisX: null,
     axisY: null,
+    cameraFlipped: null,
     workerFrames: 0,
     workerHeadingX: null,
     workerHeadingY: null,
@@ -50,10 +51,10 @@
     const headingHelpers = String.raw`
 function __copySimWrap(t){let e=2*Math.PI;return t-=Math.trunc((t+Math.PI)/e)*e,t-=Math.trunc((t-Math.PI)/e)*e,t}
 function __copySimReport(i,r,s,a){let n=globalThis.__copySimWorkerDebug;if(!n)return;n.frames++,n.headingX=s,n.headingY=a,n.yaw=i,n.magnitude=r,n.engaged=r>.9;let o=performance.now();o-n.last>250&&(n.last=o,postMessage({t:"__copySimHeadingDebug",debug:{frames:n.frames,headingX:n.headingX,headingY:n.headingY,yaw:n.yaw,magnitude:n.magnitude,engaged:n.engaged,rollbackFrames:n.rollbackFrames??0}}))}
-function __copySimHeadingTarget(t,e,i){let h=globalThis.__copySimHeadingAxes,s=h?.active?h.x:e.headingX??0,a=h?.active?h.y:e.headingY??0,r=Math.hypot(s,a);if(__copySimReport(i,r,s,a),!(r>.9))return t.__copySimHeadingEngaged=!1,t.__copySimHeadingError=0,t.__copySimLastStick=void 0,t.__copySimLastYaw=void 0,null;let n=__copySimWrap(Math.atan2(-s,-a)+Math.PI+("red"===t.alliance?Math.PI:0));return t.__copySimHeadingEngaged?t.__copySimHeadingError+=__copySimWrap(n-t.__copySimLastStick)-__copySimWrap(i-t.__copySimLastYaw):(t.__copySimHeadingEngaged=!0,t.__copySimHeadingError=__copySimWrap(n-i)),Math.abs(t.__copySimHeadingError)>2*Math.PI&&(t.__copySimHeadingError-=2*Math.PI*Math.sign(t.__copySimHeadingError)),t.__copySimLastStick=n,t.__copySimLastYaw=i,__copySimWrap(i+Math.max(-170*Math.PI/180,Math.min(170*Math.PI/180,t.__copySimHeadingError)))}
+function __copySimHeadingTarget(t,e,i){let h=globalThis.__copySimHeadingAxes,s=h?.active?h.x:e.headingX??0,a=h?.active?h.y:e.headingY??0,r=Math.hypot(s,a);if(__copySimReport(i,r,s,a),!(r>.9))return t.__copySimHeadingEngaged=!1,t.__copySimHeadingError=0,t.__copySimLastStick=void 0,t.__copySimLastYaw=void 0,null;let f=!!h?.flipped!== ("red"===t.alliance),n=__copySimWrap(Math.atan2(-s,-a)+Math.PI+(f?Math.PI:0));return t.__copySimHeadingEngaged?t.__copySimHeadingError+=__copySimWrap(n-t.__copySimLastStick)-__copySimWrap(i-t.__copySimLastYaw):(t.__copySimHeadingEngaged=!0,t.__copySimHeadingError=__copySimWrap(n-i)),Math.abs(t.__copySimHeadingError)>2*Math.PI&&(t.__copySimHeadingError-=2*Math.PI*Math.sign(t.__copySimHeadingError)),t.__copySimLastStick=n,t.__copySimLastYaw=i,__copySimWrap(i+Math.max(-170*Math.PI/180,Math.min(170*Math.PI/180,t.__copySimHeadingError)))}
 function __copySimHeadingOmega(t,e,i,s,a){let r=__copySimHeadingTarget(t,e,i);if(null===r)return t.__copySimHeadingPreviousError=void 0,t.__copySimHeadingLastTime=s,0;let n=__copySimWrap(r-i),o=Number.isFinite(t.__copySimHeadingLastTime)?s-t.__copySimHeadingLastTime:0,h=o>0&&o<.25&&Number.isFinite(t.__copySimHeadingPreviousError)?__copySimWrap(n-t.__copySimHeadingPreviousError)/o:0,l=3.5*n+.09*h;return t.__copySimHeadingPreviousError=n,t.__copySimHeadingLastTime=s,Math.max(-a,Math.min(a,l))}
 function __copySimHeadingOrTurn(t,e,i,s,a,r){let n=globalThis.__copySimHeadingAxes;return n?.active||null!=e.headingX&&null!=e.headingY?__copySimHeadingOmega(t,e,i,s,a):(__copySimReport(i,0,null,null),r)}
-function __copySimWasmTurn(t,e,i,s){if(!e)return s;let a=t.view?.robots?.find(t=>t.id===i);if(!a?.local)return s;let r=globalThis.__copySimHeadingAxes;if(!r?.active&&(null==e.headingX||null==e.headingY))return s;let n=a.quat;if(!n||n.length<4)return s;let o=Math.atan2(2*(n[3]*n[1]-n[0]*n[2]),1-2*(n[1]*n[1]+n[2]*n[2]));if(e.score&&2910===a.team)return t.__copySimHeadingEngaged=!1,t.__copySimHeadingPreviousError=void 0,t.__copySimHeadingLastTime=void 0,__copySimReport(o,0,null,null),s;let h=__copySimHeadingOmega(t,e,o,t.view?.elapsed??0,5.04),l=Math.max(-1,Math.min(1,h/5.04));return 0===l?0:Math.sign(l)*(.12+.88*Math.abs(l))}
+function __copySimWasmTurn(t,e,i,s){if(!e)return s;let a=t.view?.robots?.find(t=>t.id===i);if(!a?.local)return s;let r=globalThis.__copySimHeadingAxes;if(!r?.active&&(null==e.headingX||null==e.headingY))return s;let n=a.quat;if(!n||n.length<4)return s;t.alliance=a.alliance;let o=Math.atan2(2*(n[3]*n[1]-n[0]*n[2]),1-2*(n[1]*n[1]+n[2]*n[2]));if(e.score&&2910===a.team)return t.__copySimHeadingEngaged=!1,t.__copySimHeadingPreviousError=void 0,t.__copySimHeadingLastTime=void 0,__copySimReport(o,0,null,null),s;let h=__copySimHeadingOmega(t,e,o,t.view?.elapsed??0,5.04),l=Math.max(-1,Math.min(1,h/5.04));return 0===l?0:Math.sign(l)*(.12+.88*Math.abs(l))}
 function __copySimRollbackInput(t,e){if(!e)return e;let i=t?.sim?.views?.(),s=i?.robots?.find(e=>e.id===t.robot);if(!s)return e;let a=globalThis.__copySimHeadingAxes;if(!a?.active&&(null==e.headingX||null==e.headingY))return e;let r=s.quat;if(!r||r.length<4)return e;t.alliance=s.alliance;let n=Math.atan2(2*(r[3]*r[1]-r[0]*r[2]),1-2*(r[1]*r[1]+r[2]*r[2]));if(e.score&&2910===s.team)return t.__copySimHeadingEngaged=!1,t.__copySimHeadingPreviousError=void 0,t.__copySimHeadingLastTime=void 0,__copySimReport(n,0,null,null),e;let o=__copySimHeadingOmega(t,e,n,i?.elapsed??performance.now()/1e3,5.04),h=Math.max(-1,Math.min(1,o/5.04)),l=0===h?0:Math.sign(h)*(.12+.88*Math.abs(h)),d=globalThis.__copySimWorkerDebug;return d&&(d.rollbackFrames=(d.rollbackFrames??0)+1),{...e,turn:l}}
 `;
 
@@ -212,6 +213,11 @@ function __copySimRollbackInput(t,e){if(!e)return e;let i=t?.sim?.views?.(),s=i?
             "controller input",
           );
           patchedInput = true;
+          const flips = [...patched.matchAll(/([A-Za-z_$][\w$]*)&&\(([A-Za-z_$][\w$]*)=-\2,([A-Za-z_$][\w$]*)=-\3\)/g)];
+          if (flips.length === 1) {
+            const [marker, flag, x, y] = flips[0];
+            patched = replaceOnce(patched, marker, `(globalThis.__copySimHeadingPatch.cameraFlipped=!!${flag},${flag}&&(${x}=-${x},${y}=-${y}))`, "driver camera orientation");
+          }
         }
 
         const genericVariant = genericVariants.find(({ marker }) =>
@@ -403,8 +409,8 @@ function __copySimRollbackInput(t,e){if(!e)return e;let i=t?.sim?.views?.(),s=i?
         const wrapperSource = `
 const __copySimWorkerStatus={input:false,engine:false,wasm:false,rollback:false};
 globalThis.__copySimWorkerDebug={frames:0,last:0,rollbackFrames:0};
-globalThis.__copySimHeadingAxes={active:false,x:0,y:0};
-globalThis.addEventListener("message",event=>{if(event.data?.t!=="__copySimHeadingAxes")return;event.stopImmediatePropagation();let x=Number(event.data.x),y=Number(event.data.y),active=event.data.active!==false&&Number.isFinite(x)&&Number.isFinite(y);globalThis.__copySimHeadingAxes={active,x:Number.isFinite(x)?x:0,y:Number.isFinite(y)?y:0}},true);
+globalThis.__copySimHeadingAxes={active:false,x:0,y:0,flipped:null};
+globalThis.addEventListener("message",event=>{if(event.data?.t!=="__copySimHeadingAxes")return;event.stopImmediatePropagation();let x=Number(event.data.x),y=Number(event.data.y),active=event.data.active!==false&&Number.isFinite(x)&&Number.isFinite(y);globalThis.__copySimHeadingAxes={active,x:Number.isFinite(x)?x:0,y:Number.isFinite(y)?y:0,flipped:typeof event.data.flipped==="boolean"?event.data.flipped:null}},true);
 const __copySimWorkerOrigin=${JSON.stringify(originalURL.origin)};
 const __copySimNativeImportScripts=globalThis.importScripts.bind(globalThis);
 globalThis.importScripts=(...urls)=>__copySimNativeImportScripts(...urls.map(url=>new URL(String(url),__copySimWorkerOrigin+"/").href));
@@ -434,6 +440,7 @@ setTimeout(()=>postMessage({t:"__copySimHeadingPatch",engine:__copySimWorkerStat
               active: status.selectedGamepad,
               x: status.selectedGamepad ? status.axisX : 0,
               y: status.selectedGamepad ? status.axisY : 0,
+              flipped: status.cameraFlipped,
             });
             if (status.selectedGamepad) {
               outgoing = {
